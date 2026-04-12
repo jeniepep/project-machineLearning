@@ -12,12 +12,12 @@ st.write("Upload gambar wajah untuk memprediksi emosi: Angry, Happy, Neutral, at
 # Load model (gunakan cache agar model tidak diload ulang setiap ada interaksi)
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model("emotion_model.h5")
+    return tf.keras.models.load_model("emotion_model.keras")
 
 try:
     model = load_model()
 except Exception as e:
-    st.error(f"Gagal memuat model. Pastikan file 'emotion_model.h5' ada di direktori yang sama. Error: {e}")
+    st.error(f"Gagal memuat model. Pastikan file 'emotion_model.keras' ada di direktori yang sama. Error: {e}")
     st.stop()
 
 class_names = ['angry', 'happy', 'neutral', 'sad']
