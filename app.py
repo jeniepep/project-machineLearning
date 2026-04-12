@@ -4,44 +4,73 @@ import numpy as np
 from PIL import Image
 
 # Konfigurasi halaman
-st.set_page_config(page_title="Deteksi Emosi Wajah", page_icon="🎭")
+st.set_page_config(page_title="Perbandingan Deteksi Emosi", page_icon="🎭", layout="wide")
 
-st.title("🎭 Deteksi Emosi Wajah (CNN)")
-st.write("Upload gambar wajah untuk memprediksi emosi: Angry, Happy, Neutral, atau Sad.")
+st.title("🎭 Perbandingan 3 Algoritma Deteksi Emosi")
+st.write("Sistem akan memprediksi menggunakan CNN, MobileNetV2, dan ResNet50 secara bersamaan.")
 
-# Load model (gunakan cache agar model tidak diload ulang setiap ada interaksi)
+# Fungsi untuk memuat semua model
 @st.cache_resource
-def load_model():
-    return tf.keras.models.load_model("emotion_model.keras")
+def load_all_models():
+    # Pastikan nama file ini sesuai dengan yang Anda simpan di direktori
+    cnn_model = tf.keras.models.load_model("emotion_model.keras")
+    mobilenet_model = tf.keras.models.load_model("mobilenet_model.keras")
+    resnet_model = tf.keras.models.load_model("resnet50_model.keras")
+    return cnn_model, mobilenet_model, resnet_model
 
 try:
-    model = load_model()
+    model_cnn, model_mobilenet, model_resnet = load_all_models()
+    class_names = ['angry', 'happy', 'neutral', 'sad']
 except Exception as e:
-    st.error(f"Gagal memuat model. Pastikan file 'emotion_model.keras' ada di direktori yang sama. Error: {e}")
+    st.error(f"Gagal memuat model. Pastikan semua file .keras ada. Error: {e}")
     st.stop()
 
-class_names = ['angry', 'happy', 'neutral', 'sad']
-
-# Komponen uploader gambar
-uploaded_file = st.file_uploader("Pilih gambar...", type=["jpg", "jpeg", "png"])
+uploaded_file = st.file_uploader("Pilih gambar wajah...", type=["jpg", "jpeg", "png"])
 
 if uploaded_file is not None:
-    # Buka dan tampilkan gambar
     image = Image.open(uploaded_file).convert('RGB')
-    st.image(image, caption="Gambar yang diupload", width=300)
     
-    with st.spinner("Memproses prediksi..."):
-        # Preprocessing: Resize ke 224x224 sesuai input_shape model
-        img = image.resize((224, 224))
-        img_array = np.array(img)
-        
-        # Tambahkan dimensi batch (menjadi 1, 224, 224, 3)
+    # Tampilkan gambar utama di tengah
+    col_img1, col_img2, col_img3 = st.columns([1, 2, 1])
+    with col_img2:
+        st.image(image, caption="Gambar yang diupload", use_container_width=True)
+    
+    with st.spinner("Menghitung prediksi dari ketiga algoritma..."):
+        # Preprocessing (sesuaikan ukuran target jika berbeda tiap model)
+        img_resized = image.resize((224, 224))
+        img_array = np.array(img_resized)
         img_array = np.expand_dims(img_array, axis=0)
         
-        # Eksekusi prediksi
-        predictions = model.predict(img_array)
-        predicted_class = class_names[np.argmax(predictions)]
-        confidence = np.max(predictions) * 100
-        
-    # Tampilkan hasil
-    st.success(f"**Hasil Prediksi: {predicted_class.upper()}** (Akurasi: {confidence:.2f}%)")
+        # Prediksi CNN
+        pred_cnn = model_cnn.predict(img_array)
+        res_cnn = class_names[np.argmax(pred_cnn)]
+        conf_cnn = np.max(pred_cnn) * 100
+
+        # Prediksi MobileNetV2
+        pred_mob = model_mobilenet.predict(img_array)
+        res_mob = class_names[np.argmax(pred_mob)]
+        conf_mob = np.max(pred_mob) * 100
+
+        # Prediksi ResNet50
+        pred_res = model_resnet.predict(img_array)
+        res_res = class_names[np.argmax(pred_res)]
+        conf_res = np.max(pred_res) * 100
+
+    # Menampilkan hasil dalam 3 kolom berdampingan
+    st.divider()
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.subheader("CNN Custom")
+        st.metric(label="Prediksi", value=res_cnn.upper())
+        st.write(f"Akurasi: {conf_cnn:.2f}%")
+
+    with col2:
+        st.subheader("MobileNetV2")
+        st.metric(label="Prediksi", value=res_mob.upper())
+        st.write(f"Akurasi: {conf_mob:.2f}%")
+
+    with col3:
+        st.subheader("ResNet50")
+        st.metric(label="Prediksi", value=res_res.upper())
+        st.write(f"Akurasi: {conf_res:.2f}%")
